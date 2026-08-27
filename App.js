@@ -1,84 +1,80 @@
-import React, {
-  useEffect,
-} from "react";
+import React, { useEffect, useState } from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import NetInfo from "@react-native-community/netinfo";
 
-import {
-  NavigationContainer,
-} from "@react-navigation/native";
-
-import {
-  createNativeStackNavigator,
-} from "@react-navigation/native-stack";
-
-import {
-  initializeLibrary,
-  loadLibrary,
-} from "./src/services/LibraryServices";
-
-import {
-  useCabinStore,
-} from "./src/store/useCabinStore";
-
+// Screen Imports
 import HomeScreen from "./src/screens/HomeScreen";
 import LibraryScreen from "./src/screens/LibraryScreen";
 import ReaderScreen from "./src/screens/ReaderScreen";
+import AIWorkspaceScreen from "./src/screens/AIWorkspaceScreen";
+import FlashcardScreen from './src/screens/FlashcardScreen';
+import GlossaryScreen from './src/screens/GlossaryScreen';
+import ChatScreen from './src/screens/ChatScreen';
+import YouTubeImportScreen from './src/screens/YouTubeImportScreen';
+import QuizScreen from "./src/screens/QuizScreen";
 
-const Stack =
-  createNativeStackNavigator();
+// Layout & Global State
+import AppLayout from "./src/components/AppLayout";
+import { OfflineProvider } from "./src/context/OfflineContext";
+
+const Stack = createNativeStackNavigator();
 
 export default function App() {
-  const setLibrary =
-    useCabinStore(
-      (state) => state.setLibrary
-    );
+  const [isConnected, setIsConnected] = useState(true);
 
   useEffect(() => {
-    async function boot() {
-      try {
-        await initializeLibrary();
+    // Listen for network changes
+    const unsubscribe = NetInfo.addEventListener(state => {
+      setIsConnected(state.isConnected && state.isInternetReachable !== false);
+    });
 
-        const books =
-          await loadLibrary();
-
-        setLibrary(books || []);
-
-        console.log(
-          "Loaded books:",
-          books?.length || 0
-        );
-      } catch (error) {
-        console.error(
-          "Library initialization failed:",
-          error
-        );
-      }
-    }
-
-    boot();
-  }, [setLibrary]);
+    return () => unsubscribe();
+  }, []);
 
   return (
     <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <Stack.Screen
-          name="Home"
-          component={HomeScreen}
-        />
+      <OfflineProvider isConnected={isConnected}>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Home">
+            {(props) => (
+              <AppLayout navigation={props.navigation}>
+                <HomeScreen {...props} isConnected={isConnected} />
+              </AppLayout>
+            )}
+          </Stack.Screen>
 
-        <Stack.Screen
-          name="Library"
-          component={LibraryScreen}
-        />
+          <Stack.Screen name="Library">
+            {(props) => (
+              <AppLayout navigation={props.navigation}>
+                <LibraryScreen {...props} isConnected={isConnected} />
+              </AppLayout>
+            )}
+          </Stack.Screen>
 
-        <Stack.Screen
-          name="Reader"
-          component={ReaderScreen}
-        />
-      </Stack.Navigator>
+          <Stack.Screen name="Reader">
+            {(props) => (
+              <AppLayout navigation={props.navigation}>
+                <ReaderScreen {...props} isConnected={isConnected} />
+              </AppLayout>
+            )}
+          </Stack.Screen>
+
+          <Stack.Screen name="AIWorkspace">
+            {(props) => (
+              <AppLayout navigation={props.navigation}>
+                <AIWorkspaceScreen {...props} isConnected={isConnected} />
+              </AppLayout>
+            )}
+          </Stack.Screen>
+
+          <Stack.Screen name="Flashcards" component={FlashcardScreen} />
+          <Stack.Screen name="Chat" component={ChatScreen} />
+          <Stack.Screen name="Glossary" component={GlossaryScreen} />
+          <Stack.Screen name="YouTubeImport" component={YouTubeImportScreen} />
+          <Stack.Screen name="Quizzes" component={QuizScreen} />
+        </Stack.Navigator>
+      </OfflineProvider>
     </NavigationContainer>
   );
 }
